@@ -1,0 +1,79 @@
+import * as assert from 'assert';
+import { scanPairs, ScanSettings } from '../selection/scanner';
+
+const settings: ScanSettings = {
+	brackets: [['(', ')'], ['[', ']'], ['{', '}']],
+	quotes: ['"""', "'''", '"', "'", '`'],
+	escapeChar: '\\',
+};
+
+// 扫描结果换成原文里的配对片段
+function pairTexts(text: string, overrides: Partial<ScanSettings> = {}): string[] {
+	return scanPairs(text, { ...settings, ...overrides }).map(pair => text.slice(pair.start, pair.end));
+}
+
+suite('扫描配对区间', () => {
+	test('记录配对范围和内容范围', () => {
+		assert.deepStrictEqual(scanPairs('a = [foo(bar(x))]', settings), [
+			{ start: 12, end: 15, contentStart: 13, contentEnd: 14 },
+			{ start: 8, end: 16, contentStart: 9, contentEnd: 15 },
+			{ start: 4, end: 17, contentStart: 5, contentEnd: 16 },
+		]);
+	});
+
+	test('字符串里的括号不是边界', () => {
+		assert.deepStrictEqual(pairTexts('foo("a(b", c)'), ['"a(b"', '("a(b", c)']);
+		assert.deepStrictEqual(pairTexts('foo(a, "b)c")'), ['"b)c"', '(a, "b)c")']);
+		assert.deepStrictEqual(pairTexts('foo("it\'s (x")'), ['"it\'s (x"', '("it\'s (x")']);
+	});
+
+	test('字符串里的另一类引号不是边界', () => {
+		assert.deepStrictEqual(pairTexts('s = "a \' b"'), ['"a \' b"']);
+	});
+
+	test('字符串里转义字符后的字符不参与结束判断', () => {
+		assert.deepStrictEqual(pairTexts('s = "a \\" b"'), ['"a \\" b"']);
+		assert.deepStrictEqual(pairTexts('s = \'a\\\'b\''), ['\'a\\\'b\'']);
+		assert.deepStrictEqual(pairTexts('s = "a\\\\" + 1'), ['"a\\\\"']);
+	});
+
+	test('转义字符为空时不处理转义', () => {
+		assert.deepStrictEqual(pairTexts('s = "a \\" b"', { escapeChar: '' }), ['"a \\"']);
+	});
+
+	test('单字符引号遇到换行仍未闭合时不产生区间', () => {
+		assert.deepStrictEqual(pairTexts('a \' b(c)\nx = "y"'), ['"y"']);
+		assert.deepStrictEqual(pairTexts('a "b(c)\r\nx = \'y\''), ['\'y\'']);
+	});
+
+	test('多字符引号可以跨行', () => {
+		assert.deepStrictEqual(pairTexts('x = """a\n(b"""'), ['"""a\n(b"""']);
+		assert.deepStrictEqual(pairTexts("x = '''a\n(b'''", { escapeChar: '' }), ["'''a\n(b'''"]);
+	});
+
+	test('同首字符的引号长的优先', () => {
+		assert.deepStrictEqual(pairTexts('x = """a"""'), ['"""a"""']);
+		assert.deepStrictEqual(pairTexts('x = "a"""'), ['"a"', '""']);
+		assert.deepStrictEqual(pairTexts('x = """a"b"""'), ['"""a"b"""']);
+	});
+
+	test('落单的闭合括号和未闭合的括号不产生区间', () => {
+		assert.deepStrictEqual(pairTexts('a) (b)'), ['(b)']);
+		assert.deepStrictEqual(pairTexts('(a "b"'), ['"b"']);
+	});
+
+	test('落单的引号不产生区间', () => {
+		assert.deepStrictEqual(pairTexts('a " b'), []);
+		assert.deepStrictEqual(pairTexts('a """ b'), []);
+	});
+
+	test('不匹配的闭合括号不配对', () => {
+		assert.deepStrictEqual(pairTexts('(a[0)'), []);
+		assert.deepStrictEqual(pairTexts('[a(b]'), []);
+	});
+
+	test('按设置的符号匹配', () => {
+		const custom: ScanSettings = { brackets: [['<', '>']], quotes: ['`'], escapeChar: '' };
+		assert.deepStrictEqual(pairTexts('(a) <b `c`> (d)', custom), ['`c`', '<b `c`>']);
+	});
+});

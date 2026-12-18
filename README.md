@@ -11,12 +11,28 @@ VS Code 插件：用于快速选择 ''、\"\"、()、[]、{} \"\"\"\"\"\" 之间
 - 用命令 `VSCS:ExpandIncludeSelect` 或快捷键 `ctrl+alt+a` 扩大选择并包含括号
 - 开启 `vsc-select.copyFileToSystemClipboard` 后，在资源管理器里用 `ctrl+c` 或右键“复制”，可以把文件粘贴到资源管理器等其他应用
 
+## 选择规则
+
+- 每对配对的括号、引号算两级：里面的内容、连同符号。扩选时跳到严格包住当前选区的最内一级，缩选时回到内一级
+  - `a = [foo(bar(x))]` 里光标在 `x` 后面，连按扩选依次选中 `x`、`(x)`、`bar(x)`、`(bar(x))`、`foo(bar(x))`、`[foo(bar(x))]`
+- 字符串里的括号和引号不算边界，字符串里转义字符后面的字符不参与结束判断
+- 单字符引号不跨行，遇到换行还没闭合时当作落单的引号；多字符引号可以跨行
+- 落单的闭合括号、没闭合的括号、落单的引号不产生选区
+- 注释和正则字面量里的括号、引号暂不识别
+
 ## 依赖
 
 - koffi：写入 Windows 剪贴板的原生库，仅在启用上面两个系统剪贴板设置时加载
 
 ## Extension Settings
 
+选择相关的设置改完立即生效，不用重启 VS Code。
+
+- `vsc-select.brackets`：要匹配的括号，每对为单字符，默认 `()`、`[]`、`{}`
+- `vsc-select.quotes`：要匹配的引号，可以含多字符引号，默认 `"""`、`'''`、`"`、`'`、`` ` ``
+- `vsc-select.escapeChar`：字符串内的转义字符，默认 `\`，空字符串表示不处理转义
+- `vsc-select.fullScanLimit`：文件字符数不超过该值时每次扫描整个文件，默认 1000000
+- `vsc-select.scanWindowChars`：文件超过 `fullScanLimit` 时只扫描选区前后各多少个字符，默认 200000
 - `vsc-select.copyFileToSystemClipboard`：复制文件时同时写入系统剪贴板，默认关闭
   - 仅支持 Windows，只对复制生效，剪切不受影响
   - 关闭后立即恢复 VS Code 原生的复制行为，无需重启

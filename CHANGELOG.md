@@ -1,5 +1,13 @@
 # Change Log
 
+## [0.5.0]
+
+- 重写扩选算法：扫描文本算出所有配对的括号和引号，扩选、含括号扩选、缩选在它们组成的层级间逐级移动，修复选错范围的问题
+- 缩选不再依赖扩选历史，切换文件后仍然可用
+- 选择相关的设置改完立即生效，不用重启 VS Code
+- 添加 `vsc-select.escapeChar`、`vsc-select.fullScanLimit`、`vsc-select.scanWindowChars`
+- **不兼容**：移除 `vsc-select.multipleQuotes`，多字符引号请写进 `vsc-select.quotes`（默认值改为 `"""`、`'''`、`"`、`'`、`` ` ``）
+
 ## [0.4.0]
 
 - 添加复制文件到系统剪贴板的功能（`vsc-select.copyFileToSystemClipboard`，仅支持 Windows）

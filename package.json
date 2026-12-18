@@ -2,7 +2,7 @@
     "name": "vsc-select",
     "displayName": "VSC Select",
     "description": "VS Code 插件：用于快速选择 ''、\"\"、()、[]、{} \"\"\"\"\"\" 之间的文本。",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "publisher": "one-ccs",
     "icon": "icon.png",
     "engines": {
@@ -96,23 +96,33 @@
                             "}"
                         ]
                     ],
-                    "description": "要匹配的括号列表， 默认：[['(', ')'], ['[', ']'], ['{', '}']]"
+                    "description": "要匹配的括号列表，每对为单字符，默认：[['(', ')'], ['[', ']'], ['{', '}']]"
                 },
                 "vsc-select.quotes": {
                     "type": "array",
                     "default": [
+                        "\"\"\"",
+                        "'''",
                         "\"",
                         "'",
                         "`"
                     ],
-                    "description": "要匹配的引号列表，默认：[\"\"\", \"'\", \"`\"]"
+                    "description": "要匹配的引号列表，可以含多字符引号，默认：['\"\"\"', \"'''\", '\"', \"'\", '`']"
                 },
-                "vsc-select.multipleQuotes": {
-                    "type": "array",
-                    "default": [
-                        "\"\"\""
-                    ],
-                    "description": "要匹配的多引号列表，默认：['\"\"\"']"
+                "vsc-select.escapeChar": {
+                    "type": "string",
+                    "default": "\\",
+                    "description": "字符串内的转义字符，空字符串表示不处理转义，默认：\\"
+                },
+                "vsc-select.fullScanLimit": {
+                    "type": "number",
+                    "default": 1000000,
+                    "description": "文件字符数不超过该值时每次都扫描整个文件，默认：1000000"
+                },
+                "vsc-select.scanWindowChars": {
+                    "type": "number",
+                    "default": 200000,
+                    "description": "文件超过 fullScanLimit 时只扫描选区前后各多少个字符，默认：200000"
                 },
                 "vsc-select.copyFileToSystemClipboard": {
                     "type": "boolean",
