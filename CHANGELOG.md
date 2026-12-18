@@ -1,5 +1,10 @@
 # Change Log
 
+## [0.4.0]
+
+- 添加复制文件到系统剪贴板的功能（`vsc-select.copyFileToSystemClipboard`，仅支持 Windows）
+- 添加在 VS Code 里右键粘贴资源管理器所复制文件的功能（`vsc-select.pasteFromSystemClipboard`，仅支持 Windows）
+
 ## [0.3.0]
 
 - 添加自定义设置

@@ -24,6 +24,12 @@
         },
         {
             "type": "npm",
+            "script": "publish",
+            "problemMatcher": [],
+            "label": "vsce publish",
+        },
+        {
+            "type": "npm",
             "script": "publish:major",
             "problemMatcher": [],
             "label": "vsce publish major",

@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { disposeExplorerClipboard, registerExplorerClipboard } from './clipboard/explorerClipboard';
 
 
 interface Config extends vscode.WorkspaceConfiguration {
@@ -275,6 +276,9 @@ export function activate(context: vscode.ExtensionContext) {
             },
         ),
     );
+    registerExplorerClipboard(context.subscriptions);
 }
 
-export function deactivate() {}
+export function deactivate() {
+    disposeExplorerClipboard();
+}
