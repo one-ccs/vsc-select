@@ -12,12 +12,20 @@ export interface Pair {
     contentEnd: number;
 }
 
-interface Quote {
+interface Symbol {
     token: string;
+}
+
+interface Quote extends Symbol {
     pattern: RegExp;
 }
 
-type Frame = { start: number; quote: Quote } | { start: number; close: string };
+// token 为左括号
+interface Bracket extends Symbol {
+    close: string;
+}
+
+type Frame = { start: number; quote: Quote } | { start: number; bracket: Bracket };
 
 const SPECIAL = /[.*+?^${}()|[\]\\-]/g;
 
@@ -33,24 +41,48 @@ function toStringQuote(quote: string, escapeChar: string): Quote {
     return { token: quote, pattern: toCharPattern([quote[0], ...escapes, ...lineBreaks]) };
 }
 
-function toScanner(settings: ScanSettings) {
-    const quotes = [...settings.quotes].sort((a, b) => b.length - a.length).map(quote => toStringQuote(quote, settings.escapeChar));
-    const quotesByFirst = new Map<string, Quote[]>();
-    for (const quote of quotes) {
-        const sameFirst = quotesByFirst.get(quote.token[0]);
+// 同首字符的符号分为一组，传入的符号需已按长的在前排好
+function groupByFirst<T extends Symbol>(symbols: T[]): Map<string, T[]> {
+    const groups = new Map<string, T[]>();
+    for (const symbol of symbols) {
+        const sameFirst = groups.get(symbol.token[0]);
         if (sameFirst) {
-            sameFirst.push(quote);
+            sameFirst.push(symbol);
         } else {
-            quotesByFirst.set(quote.token[0], [quote]);
+            groups.set(symbol.token[0], [symbol]);
         }
     }
-    const closeByOpen = new Map(settings.brackets);
-    const codePattern = toCharPattern([...quotes.map(quote => quote.token[0]), ...closeByOpen.keys(), ...closeByOpen.values()]);
-    return { quotesByFirst, closeByOpen, closers: new Set(closeByOpen.values()), codePattern };
+    return groups;
+}
+
+// 以 index 为起点匹配的符号
+function matchSymbol<T extends Symbol>(symbols: T[] | undefined, text: string, index: number): T | undefined {
+    return symbols?.find(symbol => text.startsWith(symbol.token, index));
+}
+
+function toScanner(settings: ScanSettings) {
+    const quotes = settings.quotes
+        .filter(quote => quote)
+        .sort((a, b) => b.length - a.length)
+        .map(quote => toStringQuote(quote, settings.escapeChar));
+    const brackets: Bracket[] = settings.brackets
+        .filter(([open, close]) => open && close)
+        .sort((a, b) => b[0].length - a[0].length)
+        .map(([open, close]) => ({ token: open, close }));
+    const closes: Symbol[] = brackets
+        .map(bracket => ({ token: bracket.close }))
+        .sort((a, b) => b.token.length - a.token.length);
+    const codePattern = toCharPattern([...quotes, ...brackets, ...closes].map(symbol => symbol.token[0]));
+    return {
+        quotesByFirst: groupByFirst(quotes),
+        openersByFirst: groupByFirst(brackets),
+        closersByFirst: groupByFirst(closes),
+        codePattern,
+    };
 }
 
 export function scanPairs(text: string, settings: ScanSettings): Pair[] {
-    const { quotesByFirst, closeByOpen, closers, codePattern } = toScanner(settings);
+    const { quotesByFirst, openersByFirst, closersByFirst, codePattern } = toScanner(settings);
     const pairs: Pair[] = [];
     const stack: Frame[] = [];
     let i = 0;
@@ -88,27 +120,30 @@ export function scanPairs(text: string, settings: ScanSettings): Pair[] {
         if (!match) { break; }
         const m = match.index;
         const char = text[m];
-        const quote = quotesByFirst.get(char)?.find(quote => text.startsWith(quote.token, m));
+        const quote = matchSymbol(quotesByFirst.get(char), text, m);
         if (quote) {
             stack.push({ start: m, quote });
             i = m + quote.token.length;
             continue;
         }
-        const close = closeByOpen.get(char);
-        if (close !== undefined) {
-            stack.push({ start: m, close });
-            i = m + 1;
+        const bracket = matchSymbol(openersByFirst.get(char), text, m);
+        if (bracket) {
+            stack.push({ start: m, bracket });
+            i = m + bracket.token.length;
             continue;
         }
-        i = m + 1;
-        // 不匹配的闭合括号跳过
-        if (closers.has(char)) {
-            const opener = stack[stack.length - 1];
-            if (opener && 'close' in opener && opener.close === char) {
-                pairs.push({ start: opener.start, end: m + 1, contentStart: opener.start + 1, contentEnd: m });
-                stack.pop();
-            }
+        // 先看是不是栈顶括号期待的闭合符号，`[1, 2]]` 里 `]]` 的后一个也能配对
+        const opener = stack[stack.length - 1];
+        if (opener && 'bracket' in opener && text.startsWith(opener.bracket.close, m)) {
+            const close = opener.bracket.close;
+            pairs.push({ start: opener.start, end: m + close.length, contentStart: opener.start + opener.bracket.token.length, contentEnd: m });
+            stack.pop();
+            i = m + close.length;
+            continue;
         }
+        const close = matchSymbol(closersByFirst.get(char), text, m);
+        // 不匹配的闭合括号跳过
+        i = m + (close?.token.length ?? 1);
     }
 
     return pairs;

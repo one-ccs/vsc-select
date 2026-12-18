@@ -76,4 +76,28 @@ suite('扫描配对区间', () => {
 		const custom: ScanSettings = { brackets: [['<', '>']], quotes: ['`'], escapeChar: '' };
 		assert.deepStrictEqual(pairTexts('(a) <b `c`> (d)', custom), ['`c`', '<b `c`>']);
 	});
+
+	test('多字符括号按符号配对', () => {
+		assert.deepStrictEqual(scanPairs('<%ab%>', { ...settings, brackets: [['<%', '%>']] }), [
+			{ start: 0, end: 6, contentStart: 2, contentEnd: 4 },
+		]);
+		assert.deepStrictEqual(scanPairs('${ab}', { ...settings, brackets: [['${', '}']] }), [
+			{ start: 0, end: 5, contentStart: 2, contentEnd: 4 },
+		]);
+		assert.deepStrictEqual(pairTexts('x = <% a(b) %>', { brackets: [['<%', '%>'], ['(', ')']] }), ['(b)', '<% a(b) %>']);
+	});
+
+	test('括号同首字符时长的优先', () => {
+		const brackets: ScanSettings['brackets'] = [['<', '>'], ['<%', '%>']];
+		assert.deepStrictEqual(pairTexts('<a <%b%> c>', { brackets }), ['<%b%>', '<a <%b%> c>']);
+		assert.deepStrictEqual(pairTexts('<x> a <% b %> c >', { brackets }), ['<x>', '<% b %>']);
+	});
+
+	test('相邻的闭合括号按栈顶期待的符号配对', () => {
+		assert.deepStrictEqual(pairTexts('{"a":{"b":1}}', { brackets: [['{', '}'], ['{{', '}}']] }), ['"a"', '"b"', '{"b":1}', '{"a":{"b":1}}']);
+	});
+
+	test('空字符串的符号不参与匹配', () => {
+		assert.deepStrictEqual(pairTexts('("a")', { brackets: [['', ')'], ['(', ')']], quotes: ['', '"'] }), ['"a"', '("a")']);
+	});
 });

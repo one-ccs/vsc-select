@@ -21,7 +21,7 @@ export function scanAround(text: string, selections: TextRange[], settings: Sele
 
 type LevelFinder = (pairs: Pair[], selection: TextRange) => TextRange | undefined;
 
-// 移动选区，返回有没有选区没有上一级或下一级（这些选区保持不变）
+// 移动各个选区，返回有没有选区移动了（没有上一级或下一级的选区保持不变）
 function moveSelections(editor: vscode.TextEditor, find: LevelFinder): boolean {
     const { document, selections } = editor;
     const ranges = selections.map(selection => ({
@@ -34,14 +34,15 @@ function moveSelections(editor: vscode.TextEditor, find: LevelFinder): boolean {
         const target = range ?? ranges[index];
         return new vscode.Selection(document.positionAt(target.start), document.positionAt(target.end));
     });
-    return moved.some(range => !range);
+    return moved.some(range => range !== undefined);
 }
 
+// 所有选区都没有可去的级别时才提示
 export function expandSelection(includeBrackets: boolean): void {
     const editor = vscode.window.activeTextEditor;
     if (!editor) { return; }
-    const missed = moveSelections(editor, includeBrackets ? nextBracketLevel : nextLevel);
-    if (missed) {
+    const moved = moveSelections(editor, includeBrackets ? nextBracketLevel : nextLevel);
+    if (!moved) {
         vscode.window.showInformationMessage('未找到匹配的括号');
     }
 }

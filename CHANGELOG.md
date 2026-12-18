@@ -6,6 +6,8 @@
 - 缩选不再依赖扩选历史，切换文件后仍然可用
 - 选择相关的设置改完立即生效，不用重启 VS Code
 - 添加 `vsc-select.escapeChar`、`vsc-select.fullScanLimit`、`vsc-select.scanWindowChars`
+- `vsc-select.brackets` 支持多字符括号（如 `<%` `%>`）
+- 所有选区都没有可去的级别时才提示“未找到匹配的括号”
 - **不兼容**：移除 `vsc-select.multipleQuotes`，多字符引号请写进 `vsc-select.quotes`（默认值改为 `"""`、`'''`、`"`、`'`、`` ` ``）
 
 ## [0.4.0]
