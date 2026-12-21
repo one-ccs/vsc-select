@@ -27,6 +27,7 @@ export function readSettings(languageId: string): SelectionSettings {
         escapeChar: config.get<string>('escapeChar', ''),
         lineComments: comments.lineComments ?? [],
         blockComments: comments.blockComments ?? [],
+        commentsInStrings: config.get<boolean>('commentsInStrings', false),
         fullScanLimit: config.get<number>('fullScanLimit', 1000000),
         scanWindowChars: config.get<number>('scanWindowChars', 200000),
     };

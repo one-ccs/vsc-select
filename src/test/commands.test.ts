@@ -10,6 +10,7 @@ const scan: ScanSettings = {
 	escapeChar: '\\',
 	lineComments: [],
 	blockComments: [],
+	commentsInStrings: false,
 };
 
 async function openEditor(text: string, language = 'plaintext'): Promise<vscode.TextEditor> {
@@ -116,6 +117,46 @@ suite('选择命令', () => {
 		assert.deepStrictEqual(selectedTexts(editor), [' (d ']);
 	});
 
+	test('字符串里的配对也能逐级选', async () => {
+		const editor = await openEditor('q = "WHERE (a = 1)" + "http://x/a"');
+
+		setCursor(editor, 13);
+		for (const step of ['a = 1', '(a = 1)', 'WHERE (a = 1)', '"WHERE (a = 1)"']) {
+			expandSelection(false);
+			assert.deepStrictEqual(selectedTexts(editor), [step]);
+		}
+
+		editor.selection = new vscode.Selection(editor.document.positionAt(4), editor.document.positionAt(19));
+		for (const step of ['WHERE (a = 1)', '(a = 1)', 'a = 1']) {
+			shrinkSelection();
+			assert.deepStrictEqual(selectedTexts(editor), [step]);
+		}
+	});
+
+	test('字符串里默认不认注释，打开设置后才认', async function () {
+		// 测试实例里写全局设置较慢
+		this.timeout(10000);
+		const editor = await openEditor('u = "http://x/a";', 'javascript');
+		const config = vscode.workspace.getConfiguration('vsc-select');
+
+		setCursor(editor, 13);
+		expandSelection(false);
+		assert.deepStrictEqual(selectedTexts(editor), ['http://x/a']);
+		expandSelection(false);
+		assert.deepStrictEqual(selectedTexts(editor), ['"http://x/a"']);
+
+		await config.update('commentsInStrings', true, vscode.ConfigurationTarget.Global);
+		try {
+			setCursor(editor, 13);
+			for (const step of ['x/a', '//x/a', 'http://x/a']) {
+				expandSelection(false);
+				assert.deepStrictEqual(selectedTexts(editor), [step]);
+			}
+		} finally {
+			await config.update('commentsInStrings', undefined, vscode.ConfigurationTarget.Global);
+		}
+	});
+
 	test('设置改完立即生效', async function () {
 		// 测试实例里写全局设置较慢
 		this.timeout(10000);
@@ -148,5 +189,10 @@ suite('选择命令', () => {
 			pairTexts(scanAround(text, [cursor], { ...settings, scanWindowChars: 5 })),
 			['"a(b"', '("a(b", c)'],
 		);
+
+		// 字符串里的配对也换算回文档
+		const balanced = 'foo("(a)", b)';
+		const balancedPairs = scanAround(balanced, [{ start: 6, end: 6 }], { ...scan, fullScanLimit: 5, scanWindowChars: 10 });
+		assert.deepStrictEqual(balancedPairs.map(pair => balanced.slice(pair.start, pair.end)), ['(a)', '"(a)"', '("(a)", b)']);
 	});
 });

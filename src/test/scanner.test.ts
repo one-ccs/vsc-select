@@ -7,6 +7,7 @@ const settings: ScanSettings = {
 	escapeChar: '\\',
 	lineComments: [],
 	blockComments: [],
+	commentsInStrings: false,
 };
 
 // 扫描结果换成原文里的配对片段
@@ -75,7 +76,7 @@ suite('扫描配对区间', () => {
 	});
 
 	test('按设置的符号匹配', () => {
-		const custom: ScanSettings = { brackets: [['<', '>']], quotes: ['`'], escapeChar: '', lineComments: [], blockComments: [] };
+		const custom: ScanSettings = { brackets: [['<', '>']], quotes: ['`'], escapeChar: '', lineComments: [], blockComments: [], commentsInStrings: false };
 		assert.deepStrictEqual(pairTexts('(a) <b `c`> (d)', custom), ['`c`', '<b `c`>']);
 	});
 
@@ -126,8 +127,38 @@ suite('扫描配对区间', () => {
 		assert.deepStrictEqual(pairTexts('a // /* b\n(c)', both), ['// /* b', '(c)']);
 	});
 
+	test('字符串的内容按代码再扫一遍，配对排在字符串前面', () => {
+		assert.deepStrictEqual(pairTexts('q = "WHERE (a = 1)"'), ['(a = 1)', '"WHERE (a = 1)"']);
+		assert.deepStrictEqual(scanPairs('"(a)"', settings), [
+			{ start: 1, end: 4, contentStart: 2, contentEnd: 3 },
+			{ start: 0, end: 5, contentStart: 1, contentEnd: 4 },
+		]);
+		// 字符串里的字符串会继续往下扫
+		assert.deepStrictEqual(pairTexts("f('g(h[i])')"), ['[i]', '(h[i])', "'g(h[i])'", "('g(h[i])')"]);
+	});
+
+	test('字符串里的落单符号不影响外面', () => {
+		assert.deepStrictEqual(pairTexts('("a(b", c) (d)'), ['"a(b"', '("a(b", c)', '(d)']);
+		assert.deepStrictEqual(pairTexts("q = \"it's (x\" + f(y)"), ['"it\'s (x"', '(y)']);
+		assert.deepStrictEqual(pairTexts("q = 'a \"b(c)'"), ["'a \"b(c)'"]);
+	});
+
+	test('字符串里默认不认注释符号', () => {
+		assert.deepStrictEqual(pairTexts('u = "http://x/a"', { lineComments: ['//'] }), ['"http://x/a"']);
+		assert.deepStrictEqual(pairTexts('m = "a /* b(c) */ d"', { blockComments: [['/*', '*/']] }), ['(c)', '"a /* b(c) */ d"']);
+	});
+
+	test('打开 commentsInStrings 后字符串里也认注释', () => {
+		const commented: Partial<ScanSettings> = { lineComments: ['//'], blockComments: [['/*', '*/']], commentsInStrings: true };
+		assert.deepStrictEqual(pairTexts('u = "http://x/a"', commented), ['//x/a', '"http://x/a"']);
+		assert.deepStrictEqual(pairTexts('m = "a /* b(c) */ d"', commented), ['/* b(c) */', '"a /* b(c) */ d"']);
+		// 行注释最多到字符串结尾，没闭合的块注释不产生区间
+		assert.deepStrictEqual(pairTexts('q = "// n (x" // y', commented), ['// n (x', '"// n (x"', '// y']);
+		assert.deepStrictEqual(pairTexts('q = "a /* b"', commented), ['"a /* b"']);
+	});
+
 	test('同首字符时块注释比行注释优先', () => {
-		const lua: ScanSettings = { brackets: [], quotes: [], escapeChar: '', lineComments: ['--'], blockComments: [['--[[', ']]']] };
+		const lua: ScanSettings = { brackets: [], quotes: [], escapeChar: '', lineComments: ['--'], blockComments: [['--[[', ']]']], commentsInStrings: false };
 		assert.deepStrictEqual(pairTexts('--[[x]] -- y', lua), ['--[[x]]', '-- y']);
 	});
 

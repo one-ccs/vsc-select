@@ -8,6 +8,8 @@
 - 添加 `vsc-select.escapeChar`、`vsc-select.fullScanLimit`、`vsc-select.scanWindowChars`
 - `vsc-select.brackets` 支持多字符括号（如 `<%` `%>`）
 - 识别注释：注释里的括号和引号不算边界，注释本身也能扩选；`vsc-select.comments` 按语言配置注释符号，默认覆盖常见语言
+- 字符串的内容也参与扫描：里面有配对的括号、引号时可以逐级选（如 Markdown 代码块、SQL 语句里的代码）；从字符串缩选、按含括号扩选时会经过内容里的配对
+- 添加 `vsc-select.commentsInStrings`（默认关闭）：在字符串内容里识别注释符号
 - 所有选区都没有可去的级别时才提示“未找到匹配的括号”
 - **不兼容**：移除 `vsc-select.multipleQuotes`，多字符引号请写进 `vsc-select.quotes`（默认值改为 `"""`、`'''`、`"`、`'`、`` ` ``）
 

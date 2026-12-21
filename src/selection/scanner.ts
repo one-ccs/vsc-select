@@ -4,6 +4,7 @@ export interface ScanSettings {
     escapeChar: string;
     lineComments: string[];
     blockComments: [string, string][];
+    commentsInStrings: boolean;
 }
 
 // 一对配对的括号、引号、注释，start/end 含符号，contentStart/contentEnd 不含
@@ -26,11 +27,22 @@ interface Bracket extends Symbol {
 interface Span extends Symbol {
     close: string;
     pattern: RegExp;
-    escape: boolean;
+    // 字符串为 true，块注释为 false
+    quote: boolean;
     bailOnNewline: boolean;
 }
 
 type Frame = { start: number; bracket: Bracket } | (Span & { start: number });
+
+interface Scanner {
+    escapeChar: string;
+    quotesByFirst: Map<string, Span[]>;
+    blockCommentsByFirst: Map<string, Span[]> | undefined;
+    lineCommentsByFirst: Map<string, Symbol[]> | undefined;
+    openersByFirst: Map<string, Bracket[]>;
+    closersByFirst: Map<string, Symbol[]>;
+    codePattern: RegExp;
+}
 
 const SPECIAL = /[.*+?^${}()|[\]\\-]/g;
 const LINE_BREAK = /[\r\n]/g;
@@ -44,11 +56,11 @@ function toCharPattern(chars: Iterable<string>): RegExp {
 function toQuoteSpan(quote: string, escapeChar: string): Span {
     const escapes = escapeChar ? [escapeChar[0]] : [];
     const lineBreaks = quote.length === 1 ? ['\r', '\n'] : [];
-    return { token: quote, close: quote, pattern: toCharPattern([quote[0], ...escapes, ...lineBreaks]), escape: true, bailOnNewline: quote.length === 1 };
+    return { token: quote, close: quote, pattern: toCharPattern([quote[0], ...escapes, ...lineBreaks]), quote: true, bailOnNewline: quote.length === 1 };
 }
 
 function toBlockCommentSpan([open, close]: [string, string]): Span {
-    return { token: open, close, pattern: toCharPattern([close[0]]), escape: false, bailOnNewline: false };
+    return { token: open, close, pattern: toCharPattern([close[0]]), quote: false, bailOnNewline: false };
 }
 
 function byTokenLength<T extends Symbol>(a: T, b: T): number {
@@ -74,7 +86,7 @@ function matchSymbol<T extends Symbol>(symbols: T[] | undefined, text: string, i
     return symbols?.find(symbol => text.startsWith(symbol.token, index));
 }
 
-function toScanner(settings: ScanSettings) {
+function toScanner(settings: ScanSettings): Scanner {
     const quotes = settings.quotes
         .filter(quote => quote)
         .map(quote => toQuoteSpan(quote, settings.escapeChar))
@@ -94,6 +106,7 @@ function toScanner(settings: ScanSettings) {
     const closes = brackets.map(bracket => ({ token: bracket.close })).sort(byTokenLength);
     const codePattern = toCharPattern([quotes, blockComments, lineComments, brackets, closes].flat().map(symbol => symbol.token[0]));
     return {
+        escapeChar: settings.escapeChar,
         quotesByFirst: groupByFirst(quotes),
         blockCommentsByFirst: groupByFirst(blockComments),
         lineCommentsByFirst: groupByFirst(lineComments),
@@ -103,26 +116,32 @@ function toScanner(settings: ScanSettings) {
     };
 }
 
-export function scanPairs(text: string, settings: ScanSettings): Pair[] {
-    const { quotesByFirst, blockCommentsByFirst, lineCommentsByFirst, openersByFirst, closersByFirst, codePattern } = toScanner(settings);
+// 扫描 [from, to)，from 按代码状态处理；字符串内容用 inner 再扫一遍
+function scanRange(text: string, from: number, to: number, scanner: Scanner, inner: Scanner): Pair[] {
+    const { escapeChar, quotesByFirst, blockCommentsByFirst, lineCommentsByFirst, openersByFirst, closersByFirst, codePattern } = scanner;
     const pairs: Pair[] = [];
     const stack: Frame[] = [];
-    let i = 0;
+    let i = from;
 
-    while (i < text.length) {
+    while (i < to) {
         const top = stack[stack.length - 1];
 
         if (top && !('bracket' in top)) {
             top.pattern.lastIndex = i;
             const match = top.pattern.exec(text);
-            if (!match) { break; }
+            // 没有结束符号：没闭合的引号或块注释
+            if (!match || match.index >= to) { break; }
             const m = match.index;
             // 转义字符连同它后面的字符一起跳过
-            if (top.escape && settings.escapeChar && text.startsWith(settings.escapeChar, m)) {
-                i = m + settings.escapeChar.length + 1;
+            if (top.quote && escapeChar && text.startsWith(escapeChar, m)) {
+                i = m + escapeChar.length + 1;
                 continue;
             }
             if (text.startsWith(top.close, m)) {
+                // 字符串的内容按代码再扫一遍，配对排在字符串前面
+                if (top.quote) {
+                    pairs.push(...scanRange(text, top.start + top.token.length, m, inner, inner));
+                }
                 pairs.push({ start: top.start, end: m + top.close.length, contentStart: top.start + top.token.length, contentEnd: m });
                 stack.pop();
                 i = m + top.close.length;
@@ -138,19 +157,19 @@ export function scanPairs(text: string, settings: ScanSettings): Pair[] {
 
         codePattern.lastIndex = i;
         const match = codePattern.exec(text);
-        if (!match) { break; }
+        if (!match || match.index >= to) { break; }
         const m = match.index;
         const char = text[m];
-        const span = matchSymbol(quotesByFirst.get(char), text, m) ?? matchSymbol(blockCommentsByFirst.get(char), text, m);
+        const span = matchSymbol(quotesByFirst.get(char), text, m) ?? matchSymbol(blockCommentsByFirst?.get(char), text, m);
         if (span) {
             stack.push({ ...span, start: m });
             i = m + span.token.length;
             continue;
         }
-        const lineComment = matchSymbol(lineCommentsByFirst.get(char), text, m);
+        const lineComment = matchSymbol(lineCommentsByFirst?.get(char), text, m);
         if (lineComment) {
             LINE_BREAK.lastIndex = m;
-            const eol = LINE_BREAK.exec(text)?.index ?? text.length;
+            const eol = Math.min(LINE_BREAK.exec(text)?.index ?? to, to);
             pairs.push({ start: m, end: eol, contentStart: m + lineComment.token.length, contentEnd: eol });
             i = eol;
             continue;
@@ -175,4 +194,13 @@ export function scanPairs(text: string, settings: ScanSettings): Pair[] {
     }
 
     return pairs;
+}
+
+export function scanPairs(text: string, settings: ScanSettings): Pair[] {
+    const scanner = toScanner(settings);
+    // 字符串内容里默认不认注释符号
+    const inner = settings.commentsInStrings
+        ? scanner
+        : { ...scanner, blockCommentsByFirst: undefined, lineCommentsByFirst: undefined };
+    return scanRange(text, 0, text.length, scanner, inner);
 }

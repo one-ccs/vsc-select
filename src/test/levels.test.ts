@@ -8,6 +8,7 @@ const settings: ScanSettings = {
 	escapeChar: '\\',
 	lineComments: [],
 	blockComments: [],
+	commentsInStrings: false,
 };
 
 // 连续调用取范围的函数，返回每一步选中的原文片段
@@ -69,6 +70,21 @@ suite('在层级间移动', () => {
 	test('注释算两级', () => {
 		assert.deepStrictEqual(ladder('x = 1 //a(b', 9, nextLevel, 4, { lineComments: ['//'] }), ['a(b', '//a(b']);
 		assert.deepStrictEqual(ladder('x = 1 /*a(b*/', 9, nextLevel, 4, { blockComments: [['/*', '*/']] }), ['a(b', '/*a(b*/']);
+	});
+
+	test('字符串里的配对挂在字符串内容下面', () => {
+		const text = 'q = "WHERE (a = 1)"';
+		assert.deepStrictEqual(ladder(text, 13, nextLevel, 6), ['a = 1', '(a = 1)', 'WHERE (a = 1)', '"WHERE (a = 1)"']);
+		assert.deepStrictEqual(ladder(text, 13, nextBracketLevel, 6), ['(a = 1)', '"WHERE (a = 1)"']);
+
+		const pairs = scanPairs(text, settings);
+		const steps: string[] = [];
+		let range: TextRange | undefined = { start: 4, end: 19 };
+		while (range) {
+			steps.push(text.slice(range.start, range.end));
+			range = previousLevel(pairs, range);
+		}
+		assert.deepStrictEqual(steps, ['"WHERE (a = 1)"', 'WHERE (a = 1)', '(a = 1)', 'a = 1']);
 	});
 
 	test('括号在文档开头时正常扩选', () => {
