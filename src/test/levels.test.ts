@@ -6,11 +6,13 @@ const settings: ScanSettings = {
 	brackets: [['(', ')'], ['[', ']'], ['{', '}']],
 	quotes: ['"""', "'''", '"', "'", '`'],
 	escapeChar: '\\',
+	lineComments: [],
+	blockComments: [],
 };
 
 // 连续调用取范围的函数，返回每一步选中的原文片段
-function ladder(text: string, cursor: number, pick: (pairs: Pair[], range: TextRange) => TextRange | undefined, steps: number): string[] {
-	const pairs = scanPairs(text, settings);
+function ladder(text: string, cursor: number, pick: (pairs: Pair[], range: TextRange) => TextRange | undefined, steps: number, overrides: Partial<ScanSettings> = {}): string[] {
+	const pairs = scanPairs(text, { ...settings, ...overrides });
 	const result: string[] = [];
 	let range: TextRange = { start: cursor, end: cursor };
 	for (let step = 0; step < steps; step++) {
@@ -62,6 +64,11 @@ suite('在层级间移动', () => {
 		assert.deepStrictEqual(ladder('foo(a, "b)c")', 5, nextLevel, 5), ['a, "b)c"', '(a, "b)c")']);
 		assert.deepStrictEqual(ladder("foo(\"it's (x\")", 11, nextLevel, 5), ['it\'s (x', '"it\'s (x"', '("it\'s (x")']);
 		assert.deepStrictEqual(ladder('s = "a \\" b"', 9, nextLevel, 5), ['a \\" b', '"a \\" b"']);
+	});
+
+	test('注释算两级', () => {
+		assert.deepStrictEqual(ladder('x = 1 //a(b', 9, nextLevel, 4, { lineComments: ['//'] }), ['a(b', '//a(b']);
+		assert.deepStrictEqual(ladder('x = 1 /*a(b*/', 9, nextLevel, 4, { blockComments: [['/*', '*/']] }), ['a(b', '/*a(b*/']);
 	});
 
 	test('括号在文档开头时正常扩选', () => {

@@ -124,6 +124,27 @@
                     "default": 200000,
                     "description": "文件超过 fullScanLimit 时只扫描选区前后各多少个字符，默认：200000"
                 },
+                "vsc-select.comments": {
+                    "type": "object",
+                    "default": {
+                        "*": { "lineComments": ["//"], "blockComments": [["/*", "*/"]] },
+                        "python": { "lineComments": ["#"] },
+                        "shellscript": { "lineComments": ["#"] },
+                        "powershell": { "lineComments": ["#"], "blockComments": [["<#", "#>"]] },
+                        "ruby": { "lineComments": ["#"] },
+                        "yaml": { "lineComments": ["#"] },
+                        "r": { "lineComments": ["#"] },
+                        "lua": { "lineComments": ["--"], "blockComments": [["--[[", "]]"]] },
+                        "sql": { "lineComments": ["--"], "blockComments": [["/*", "*/"]] },
+                        "php": { "lineComments": ["//", "#"], "blockComments": [["/*", "*/"]] },
+                        "html": { "blockComments": [["<!--", "-->"]] },
+                        "xml": { "blockComments": [["<!--", "-->"]] },
+                        "css": { "blockComments": [["/*", "*/"]] },
+                        "markdown": {},
+                        "plaintext": {}
+                    },
+                    "markdownDescription": "按语言配置注释符号，key 为语言 ID 或 `*`（没有该语言的条目时用它）。`lineComments` 到行尾为止，`blockComments` 是开始、结束符号对，可以跨行。注释里的括号和引号不算边界，注释本身也能扩选。"
+                },
                 "vsc-select.copyFileToSystemClipboard": {
                     "type": "boolean",
                     "default": false,

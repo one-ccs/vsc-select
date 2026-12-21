@@ -5,6 +5,8 @@ const settings: ScanSettings = {
 	brackets: [['(', ')'], ['[', ']'], ['{', '}']],
 	quotes: ['"""', "'''", '"', "'", '`'],
 	escapeChar: '\\',
+	lineComments: [],
+	blockComments: [],
 };
 
 // 扫描结果换成原文里的配对片段
@@ -73,7 +75,7 @@ suite('扫描配对区间', () => {
 	});
 
 	test('按设置的符号匹配', () => {
-		const custom: ScanSettings = { brackets: [['<', '>']], quotes: ['`'], escapeChar: '' };
+		const custom: ScanSettings = { brackets: [['<', '>']], quotes: ['`'], escapeChar: '', lineComments: [], blockComments: [] };
 		assert.deepStrictEqual(pairTexts('(a) <b `c`> (d)', custom), ['`c`', '<b `c`>']);
 	});
 
@@ -97,7 +99,40 @@ suite('扫描配对区间', () => {
 		assert.deepStrictEqual(pairTexts('{"a":{"b":1}}', { brackets: [['{', '}'], ['{{', '}}']] }), ['"a"', '"b"', '{"b":1}', '{"a":{"b":1}}']);
 	});
 
+	test('行注释到行尾为止，里面的括号和引号不算边界', () => {
+		const commented: Partial<ScanSettings> = { lineComments: ['//'] };
+		assert.deepStrictEqual(pairTexts("// it's (a)\nx = 'b'", commented), ["// it's (a)", "'b'"]);
+		assert.deepStrictEqual(pairTexts('foo(a, // c(b\n d)', commented), ['// c(b', '(a, // c(b\n d)']);
+		assert.deepStrictEqual(pairTexts('// a\r\n// b', commented), ['// a', '// b']);
+		assert.deepStrictEqual(scanPairs('// a', { ...settings, ...commented }), [
+			{ start: 0, end: 4, contentStart: 2, contentEnd: 4 },
+		]);
+	});
+
+	test('块注释可以跨行，里面的括号和引号不算边界', () => {
+		const commented: Partial<ScanSettings> = { blockComments: [['/*', '*/']] };
+		assert.deepStrictEqual(pairTexts('foo(a, /* (b */ c)', commented), ['/* (b */', '(a, /* (b */ c)']);
+		assert.deepStrictEqual(pairTexts('/* a\n(b */ (c)', commented), ['/* a\n(b */', '(c)']);
+		// 转义字符在块注释里不生效，遇到第一个结束符号就闭合
+		assert.deepStrictEqual(pairTexts('/* a \\*/ b */ (c)', commented), ['/* a \\*/', '(c)']);
+		assert.deepStrictEqual(pairTexts("/* \"a' */", commented), ["/* \"a' */"]);
+	});
+
+	test('没闭合的块注释不产生区间', () => {
+		const both: Partial<ScanSettings> = { lineComments: ['//'], blockComments: [['/*', '*/']] };
+		assert.deepStrictEqual(pairTexts('a /* b (c) (d)', { blockComments: [['/*', '*/']] }), []);
+		assert.deepStrictEqual(pairTexts('a /* b (c) // x\n(d)', both), []);
+		// 行注释里的块注释开始符号不生效
+		assert.deepStrictEqual(pairTexts('a // /* b\n(c)', both), ['// /* b', '(c)']);
+	});
+
+	test('同首字符时块注释比行注释优先', () => {
+		const lua: ScanSettings = { brackets: [], quotes: [], escapeChar: '', lineComments: ['--'], blockComments: [['--[[', ']]']] };
+		assert.deepStrictEqual(pairTexts('--[[x]] -- y', lua), ['--[[x]]', '-- y']);
+	});
+
 	test('空字符串的符号不参与匹配', () => {
-		assert.deepStrictEqual(pairTexts('("a")', { brackets: [['', ')'], ['(', ')']], quotes: ['', '"'] }), ['"a"', '("a")']);
+		const withEmpty: Partial<ScanSettings> = { brackets: [['', ')'], ['(', ')']], quotes: ['', '"'], lineComments: [''], blockComments: [['', '*/'], ['/*', ''], ['/*', '*/']] };
+		assert.deepStrictEqual(pairTexts('(/* a */ "b")', withEmpty), ['/* a */', '"b"', '(/* a */ "b")']);
 	});
 });

@@ -28,7 +28,7 @@ function moveSelections(editor: vscode.TextEditor, find: LevelFinder): boolean {
         start: document.offsetAt(selection.start),
         end: document.offsetAt(selection.end),
     }));
-    const pairs = scanAround(document.getText(), ranges, readSettings());
+    const pairs = scanAround(document.getText(), ranges, readSettings(document.languageId));
     const moved = ranges.map(range => find(pairs, range));
     editor.selections = moved.map((range, index) => {
         const target = range ?? ranges[index];

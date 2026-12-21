@@ -8,10 +8,12 @@ const scan: ScanSettings = {
 	brackets: [['(', ')'], ['[', ']'], ['{', '}']],
 	quotes: ['"""', "'''", '"', "'", '`'],
 	escapeChar: '\\',
+	lineComments: [],
+	blockComments: [],
 };
 
-async function openEditor(text: string): Promise<vscode.TextEditor> {
-	const document = await vscode.workspace.openTextDocument({ language: 'plaintext', content: text });
+async function openEditor(text: string, language = 'plaintext'): Promise<vscode.TextEditor> {
+	const document = await vscode.workspace.openTextDocument({ language, content: text });
 	return vscode.window.showTextDocument(document);
 }
 
@@ -68,6 +70,50 @@ suite('选择命令', () => {
 		assert.deepStrictEqual(selectedTexts(editor), ['a', 'b']);
 		expandSelection(false);
 		assert.deepStrictEqual(selectedTexts(editor), ['(a)', '(b)']);
+	});
+
+	test('按语言识别行注释', async () => {
+		const editor = await openEditor('foo(a, # (b\n c) + "d"', 'python');
+
+		setCursor(editor, 4);
+		expandSelection(false);
+		assert.deepStrictEqual(selectedTexts(editor), ['a, # (b\n c']);
+		expandSelection(false);
+		assert.deepStrictEqual(selectedTexts(editor), ['(a, # (b\n c)']);
+
+		setCursor(editor, 19);
+		expandSelection(false);
+		assert.deepStrictEqual(selectedTexts(editor), ['d']);
+		expandSelection(false);
+		assert.deepStrictEqual(selectedTexts(editor), ['"d"']);
+	});
+
+	test('识别块注释和行注释', async () => {
+		const editor = await openEditor("foo(a, /* (b */ c) // it's (d", 'javascript');
+
+		setCursor(editor, 11);
+		for (const step of [' (b ', '/* (b */', 'a, /* (b */ c', '(a, /* (b */ c)']) {
+			expandSelection(false);
+			assert.deepStrictEqual(selectedTexts(editor), [step]);
+		}
+
+		setCursor(editor, 28);
+		expandSelection(false);
+		assert.deepStrictEqual(selectedTexts(editor), [" it's (d"]);
+		expandSelection(false);
+		assert.deepStrictEqual(selectedTexts(editor), ["// it's (d"]);
+	});
+
+	test('有语言条目时不用 * 的配置', async () => {
+		// css 里 // 不是注释
+		const editor = await openEditor('f(// c) /* (d */', 'css');
+
+		setCursor(editor, 5);
+		expandSelection(false);
+		assert.deepStrictEqual(selectedTexts(editor), ['// c']);
+		setCursor(editor, 12);
+		expandSelection(false);
+		assert.deepStrictEqual(selectedTexts(editor), [' (d ']);
 	});
 
 	test('设置改完立即生效', async function () {
