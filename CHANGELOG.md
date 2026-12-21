@@ -12,6 +12,7 @@
 - 添加 `vsc-select.commentsInStrings`（默认关闭）：在字符串内容里识别注释符号
 - 设置界面按选择符号、注释、扫描范围、系统剪贴板分组排列
 - `vsc-select.copyFileToSystemClipboard` 改名为 `vsc-select.copyToSystemClipboard`，与 `pasteFromSystemClipboard` 命名统一（0.4.0 没有存量用户，直接改名）
+- `Ctrl+C` 复制到系统剪贴板的入口不再登记为命令，只保留快捷键绑定；在“键盘快捷方式”里它显示为命令 id `vsc-select.copy-to-system-clipboard`
 - 所有选区都没有可去的级别时才提示“未找到匹配的括号”
 - **不兼容**：移除 `vsc-select.multipleQuotes`，多字符引号请写进 `vsc-select.quotes`（默认值改为 `"""`、`'''`、`"`、`'`、`` ` ``）
 

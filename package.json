@@ -32,20 +32,8 @@
             {
                 "command": "vsc-select.expand-include-select",
                 "title": "VSCS:ExpandIncludeSelect"
-            },
-            {
-                "command": "vsc-select.copy-to-system-clipboard",
-                "title": "VSCS:Copy File"
             }
         ],
-        "menus": {
-            "commandPalette": [
-                {
-                    "command": "vsc-select.copy-to-system-clipboard",
-                    "when": "false"
-                }
-            ]
-        },
         "keybindings": [
             {
                 "command": "vsc-select.expand-select",

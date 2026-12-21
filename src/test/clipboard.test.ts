@@ -1,8 +1,19 @@
 import * as assert from 'assert';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import * as vscode from 'vscode';
 import { buildFileDropList, parseFileDropList } from '../clipboard/fileDrop';
 import { toUrisFromCopiedPaths } from '../clipboard/explorerClipboard';
 
 suite('复制文件到系统剪贴板', () => {
+	test('快捷键绑定的本扩展命令都已注册', async () => {
+		const pkg = JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf8')) as { contributes: { keybindings: Array<{ command: string }> } };
+		const bound = [...new Set(pkg.contributes.keybindings.map(binding => binding.command).filter(command => command.startsWith('vsc-select.')))];
+		const registered = new Set(await vscode.commands.getCommands(true));
+
+		assert.deepStrictEqual(bound, ['vsc-select.expand-select', 'vsc-select.shrink-select', 'vsc-select.expand-include-select', 'vsc-select.copy-to-system-clipboard']);
+		assert.deepStrictEqual(bound.filter(command => !registered.has(command)), []);
+	});
 	test('文件列表以宽字符格式写入，并以两个空字符收尾', () => {
 		const data = buildFileDropList(['D:\\a.txt', 'D:\\b.txt']);
 
