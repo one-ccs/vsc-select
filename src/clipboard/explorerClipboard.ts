@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 
 const SECTION = 'vsc-select';
-const COPY_SETTING = 'copyFileToSystemClipboard';
+const COPY_SETTING = 'copyToSystemClipboard';
 const PASTE_SETTING = 'pasteFromSystemClipboard';
 // 原生 Ctrl+V 会让浏览器默认行为放行，剪贴板同时带文件格式时会触发两次粘贴，
 // 用这个上下文键让 Ctrl+V 改走不拦截的单次粘贴

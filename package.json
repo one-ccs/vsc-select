@@ -68,7 +68,7 @@
             {
                 "command": "vsc-select.copy-to-system-clipboard",
                 "key": "ctrl+c",
-                "when": "config.vsc-select.copyFileToSystemClipboard && filesExplorerFocus && !explorerResourceIsRoot && listHasSelectionOrFocus"
+                "when": "config.vsc-select.copyToSystemClipboard && filesExplorerFocus && !explorerResourceIsRoot && listHasSelectionOrFocus"
             },
             {
                 "command": "filesExplorer.paste",
@@ -76,95 +76,211 @@
                 "when": "foldersViewVisible && filesExplorerFocus && !inputFocus && !explorerResourceReadonly && vsc-select.clipboardHasFileList"
             }
         ],
-        "configuration": {
-            "type": "object",
-            "title": "VSC Select",
-            "properties": {
-                "vsc-select.brackets": {
-                    "type": "array",
-                    "default": [
-                        [
-                            "(",
-                            ")"
+        "configuration": [
+            {
+                "title": "选择符号",
+                "order": 1,
+                "type": "object",
+                "properties": {
+                    "vsc-select.brackets": {
+                        "type": "array",
+                        "default": [
+                            [
+                                "(",
+                                ")"
+                            ],
+                            [
+                                "[",
+                                "]"
+                            ],
+                            [
+                                "{",
+                                "}"
+                            ]
                         ],
-                        [
-                            "[",
-                            "]"
-                        ],
-                        [
-                            "{",
-                            "}"
-                        ]
-                    ],
-                    "description": "要匹配的括号列表，可以含多字符括号，默认：[['(', ')'], ['[', ']'], ['{', '}']]"
-                },
-                "vsc-select.quotes": {
-                    "type": "array",
-                    "default": [
-                        "\"\"\"",
-                        "'''",
-                        "\"",
-                        "'",
-                        "`"
-                    ],
-                    "description": "要匹配的引号列表，可以含多字符引号，默认：['\"\"\"', \"'''\", '\"', \"'\", '`']"
-                },
-                "vsc-select.escapeChar": {
-                    "type": "string",
-                    "default": "\\",
-                    "description": "字符串内的转义字符，空字符串表示不处理转义，默认：\\"
-                },
-                "vsc-select.fullScanLimit": {
-                    "type": "number",
-                    "default": 1000000,
-                    "description": "文件字符数不超过该值时每次都扫描整个文件，默认：1000000"
-                },
-                "vsc-select.scanWindowChars": {
-                    "type": "number",
-                    "default": 200000,
-                    "description": "文件超过 fullScanLimit 时只扫描选区前后各多少个字符，默认：200000"
-                },
-                "vsc-select.comments": {
-                    "type": "object",
-                    "default": {
-                        "*": { "lineComments": ["//"], "blockComments": [["/*", "*/"]] },
-                        "python": { "lineComments": ["#"] },
-                        "shellscript": { "lineComments": ["#"] },
-                        "powershell": { "lineComments": ["#"], "blockComments": [["<#", "#>"]] },
-                        "ruby": { "lineComments": ["#"] },
-                        "yaml": { "lineComments": ["#"] },
-                        "r": { "lineComments": ["#"] },
-                        "lua": { "lineComments": ["--"], "blockComments": [["--[[", "]]"]] },
-                        "sql": { "lineComments": ["--"], "blockComments": [["/*", "*/"]] },
-                        "php": { "lineComments": ["//", "#"], "blockComments": [["/*", "*/"]] },
-                        "html": { "blockComments": [["<!--", "-->"]] },
-                        "xml": { "blockComments": [["<!--", "-->"]] },
-                        "css": { "blockComments": [["/*", "*/"]] },
-                        "markdown": {},
-                        "plaintext": {}
+                        "description": "要匹配的括号列表，可以含多字符括号，默认：[['(', ')'], ['[', ']'], ['{', '}']]"
                     },
-                    "markdownDescription": "按语言配置注释符号，key 为语言 ID 或 `*`（没有该语言的条目时用它）。`lineComments` 到行尾为止，`blockComments` 是开始、结束符号对，可以跨行。注释里的括号和引号不算边界，注释本身也能扩选。"
-                },
-                "vsc-select.commentsInStrings": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "是否在字符串内容里识别注释符号，默认关闭（避免网址里的 //、# 等被当成注释）",
-                    "markdownDescription": "是否在字符串内容里识别注释符号，默认**关闭**（避免网址里的 `//`、`#` 等被当成注释）。"
-                },
-                "vsc-select.copyFileToSystemClipboard": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "在资源管理器里复制文件时同时写入系统剪贴板，这样可以粘贴到资源管理器等外部应用。目前仅支持 Windows，且只对复制生效。",
-                    "markdownDescription": "在资源管理器里复制文件时同时写入系统剪贴板，这样可以粘贴到资源管理器等外部应用。目前**仅支持 Windows**，且只对复制生效（剪切不受影响）。"
-                },
-                "vsc-select.pasteFromSystemClipboard": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "资源管理器里复制的文件也可以在 VS Code 里右键“粘贴”。开启后，VS Code 窗口获得焦点时会往系统剪贴板补写 VS Code 的文件格式。目前仅支持 Windows。",
-                    "markdownDescription": "资源管理器里复制的文件也可以在 VS Code 里右键“粘贴”。开启后，VS Code 窗口获得焦点时会往系统剪贴板补写 VS Code 的文件格式。目前**仅支持 Windows**。"
+                    "vsc-select.escapeChar": {
+                        "type": "string",
+                        "default": "\\",
+                        "description": "字符串内的转义字符，空字符串表示不处理转义，默认：\\"
+                    },
+                    "vsc-select.quotes": {
+                        "type": "array",
+                        "default": [
+                            "\"\"\"",
+                            "'''",
+                            "\"",
+                            "'",
+                            "`"
+                        ],
+                        "description": "要匹配的引号列表，可以含多字符引号，默认：['\"\"\"', \"'''\", '\"', \"'\", '`']"
+                    }
+                }
+            },
+            {
+                "title": "注释",
+                "order": 2,
+                "type": "object",
+                "properties": {
+                    "vsc-select.comments": {
+                        "type": "object",
+                        "default": {
+                            "*": {
+                                "lineComments": [
+                                    "//"
+                                ],
+                                "blockComments": [
+                                    [
+                                        "/*",
+                                        "*/"
+                                    ]
+                                ]
+                            },
+                            "python": {
+                                "lineComments": [
+                                    "#"
+                                ]
+                            },
+                            "shellscript": {
+                                "lineComments": [
+                                    "#"
+                                ]
+                            },
+                            "powershell": {
+                                "lineComments": [
+                                    "#"
+                                ],
+                                "blockComments": [
+                                    [
+                                        "<#",
+                                        "#>"
+                                    ]
+                                ]
+                            },
+                            "ruby": {
+                                "lineComments": [
+                                    "#"
+                                ]
+                            },
+                            "yaml": {
+                                "lineComments": [
+                                    "#"
+                                ]
+                            },
+                            "r": {
+                                "lineComments": [
+                                    "#"
+                                ]
+                            },
+                            "lua": {
+                                "lineComments": [
+                                    "--"
+                                ],
+                                "blockComments": [
+                                    [
+                                        "--[[",
+                                        "]]"
+                                    ]
+                                ]
+                            },
+                            "sql": {
+                                "lineComments": [
+                                    "--"
+                                ],
+                                "blockComments": [
+                                    [
+                                        "/*",
+                                        "*/"
+                                    ]
+                                ]
+                            },
+                            "php": {
+                                "lineComments": [
+                                    "//",
+                                    "#"
+                                ],
+                                "blockComments": [
+                                    [
+                                        "/*",
+                                        "*/"
+                                    ]
+                                ]
+                            },
+                            "html": {
+                                "blockComments": [
+                                    [
+                                        "<!--",
+                                        "-->"
+                                    ]
+                                ]
+                            },
+                            "xml": {
+                                "blockComments": [
+                                    [
+                                        "<!--",
+                                        "-->"
+                                    ]
+                                ]
+                            },
+                            "css": {
+                                "blockComments": [
+                                    [
+                                        "/*",
+                                        "*/"
+                                    ]
+                                ]
+                            },
+                            "markdown": {},
+                            "plaintext": {}
+                        },
+                        "markdownDescription": "按语言配置注释符号，key 为语言 ID 或 `*`（没有该语言的条目时用它）。`lineComments` 到行尾为止，`blockComments` 是开始、结束符号对，可以跨行。注释里的括号和引号不算边界，注释本身也能扩选。"
+                    },
+                    "vsc-select.commentsInStrings": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "是否在字符串内容里识别注释符号，默认关闭（避免网址里的 //、# 等被当成注释）",
+                        "markdownDescription": "是否在字符串内容里识别注释符号，默认**关闭**（避免网址里的 `//`、`#` 等被当成注释）。"
+                    }
+                }
+            },
+            {
+                "title": "扫描范围",
+                "order": 3,
+                "type": "object",
+                "properties": {
+                    "vsc-select.fullScanLimit": {
+                        "type": "number",
+                        "default": 1000000,
+                        "description": "文件字符数不超过该值时每次都扫描整个文件，默认：1000000"
+                    },
+                    "vsc-select.scanWindowChars": {
+                        "type": "number",
+                        "default": 200000,
+                        "description": "文件超过 fullScanLimit 时只扫描选区前后各多少个字符，默认：200000"
+                    }
+                }
+            },
+            {
+                "title": "系统剪贴板",
+                "order": 4,
+                "type": "object",
+                "properties": {
+                    "vsc-select.copyToSystemClipboard": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "在资源管理器里复制文件时同时写入系统剪贴板，这样可以粘贴到资源管理器等外部应用。目前仅支持 Windows，且只对复制生效。",
+                        "markdownDescription": "在资源管理器里复制文件时同时写入系统剪贴板，这样可以粘贴到资源管理器等外部应用。目前**仅支持 Windows**，且只对复制生效（剪切不受影响）。"
+                    },
+                    "vsc-select.pasteFromSystemClipboard": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "资源管理器里复制的文件也可以在 VS Code 里右键“粘贴”。开启后，VS Code 窗口获得焦点时会往系统剪贴板补写 VS Code 的文件格式。目前仅支持 Windows。",
+                        "markdownDescription": "资源管理器里复制的文件也可以在 VS Code 里右键“粘贴”。开启后，VS Code 窗口获得焦点时会往系统剪贴板补写 VS Code 的文件格式。目前**仅支持 Windows**。"
+                    }
                 }
             }
-        }
+        ]
     },
     "scripts": {
         "vscode:prepublish": "npm run compile",
