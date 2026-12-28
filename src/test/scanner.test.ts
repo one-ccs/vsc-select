@@ -90,6 +90,14 @@ suite('扫描配对区间', () => {
 		assert.deepStrictEqual(pairTexts('x = <% a(b) %>', { brackets: [['<%', '%>'], ['(', ')']] }), ['(b)', '<% a(b) %>']);
 	});
 
+	test('符号同时是开始和闭合时，先按栈顶期待的闭合处理', () => {
+		// 正反两个方向都配成括号时，> 既是闭合符号又是开始符号
+		const brackets: ScanSettings['brackets'] = [['<', '>'], ['>', '<'], ['(', ')']];
+		assert.deepStrictEqual(pairTexts("curl '<域名>/a' -H 'Bearer <token>'", { brackets }), ['<域名>', "'<域名>/a'", '<token>', "'Bearer <token>'"]);
+		assert.deepStrictEqual(pairTexts('<a<b>>', { brackets }), ['<b>', '<a<b>>']);
+		assert.deepStrictEqual(pairTexts('>(a)<', { brackets }), ['(a)', '>(a)<']);
+	});
+
 	test('括号同首字符时长的优先', () => {
 		const brackets: ScanSettings['brackets'] = [['<', '>'], ['<%', '%>']];
 		assert.deepStrictEqual(pairTexts('<a <%b%> c>', { brackets }), ['<%b%>', '<a <%b%> c>']);

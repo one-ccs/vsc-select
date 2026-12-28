@@ -174,18 +174,19 @@ function scanRange(text: string, from: number, to: number, scanner: Scanner, inn
             i = eol;
             continue;
         }
-        const bracket = matchSymbol(openersByFirst.get(char), text, m);
-        if (bracket) {
-            stack.push({ start: m, bracket });
-            i = m + bracket.token.length;
-            continue;
-        }
-        // 先看是不是栈顶括号期待的闭合符号，`[1, 2]]` 里 `]]` 的后一个也能配对
+        // 先看是不是栈顶括号期待的闭合符号：`[1, 2]]` 里 `]]` 的后一个能配对，
+        // `<a>` 在正反两个方向都配成括号时也不会把 > 当成新的开始
         const opener = stack[stack.length - 1];
         if (opener && 'bracket' in opener && text.startsWith(opener.bracket.close, m)) {
             pairs.push({ start: opener.start, end: m + opener.bracket.close.length, contentStart: opener.start + opener.bracket.token.length, contentEnd: m });
             stack.pop();
             i = m + opener.bracket.close.length;
+            continue;
+        }
+        const bracket = matchSymbol(openersByFirst.get(char), text, m);
+        if (bracket) {
+            stack.push({ start: m, bracket });
+            i = m + bracket.token.length;
             continue;
         }
         // 不匹配的闭合括号跳过
