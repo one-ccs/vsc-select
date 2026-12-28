@@ -56,7 +56,7 @@
             {
                 "command": "vsc-select.copy-to-system-clipboard",
                 "key": "ctrl+c",
-                "when": "config.vsc-select.copyToSystemClipboard && filesExplorerFocus && !explorerResourceIsRoot && listHasSelectionOrFocus"
+                "when": "config.vsc-select.copyToSystemClipboard && filesExplorerFocus && !inputFocus && !explorerResourceIsRoot && listHasSelectionOrFocus"
             },
             {
                 "command": "filesExplorer.paste",
